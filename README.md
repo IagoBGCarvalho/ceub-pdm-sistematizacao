@@ -110,7 +110,7 @@ Acesse `http://localhost:8000` no navegador. Para simular um dispositivo móvel 
 
 ### Instalação no Celular via GitHub Pages
 
-Acesse `https://iagobgc.github.io/ceub-pdm-sistematizacao/` diretamente pelo navegador do smartphone:
+Acesse `https://iagobgcarvalho.github.io/ceub-pdm-sistematizacao/` diretamente pelo navegador do smartphone:
 
 - **Android (Google Chrome):** toque no menu (`⋮`) no canto superior direito e selecione **Adicionar à tela inicial** (ou **Instalar aplicativo**).
 - **iOS (Safari):** toque no botão **Compartilhar** na barra inferior e selecione **Adicionar à Tela de Início**.
