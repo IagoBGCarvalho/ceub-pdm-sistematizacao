@@ -4,7 +4,7 @@ O **KmEmDia** é um Progressive Web App (PWA) mobile-first desenvolvido para mot
 
 ### Links do Projeto
 
-- **Aplicativo em Produção (GitHub Pages):** https://iagobgc.github.io/ceub-pdm-sistematizacao/
+- **Aplicativo em Produção (GitHub Pages):** https://iagobgcarvalho.github.io/ceub-pdm-sistematizacao/
 - **Protótipo no Figma:** https://www.figma.com/design/OFuS1Np9VJUl7LkdAMY5ZU/KmEmDia?node-id=0-1&t=UHz7WaYV34VrIwZF-1
 
 ---
