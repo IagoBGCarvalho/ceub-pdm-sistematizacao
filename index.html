@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F4C81">
+  <meta name="description" content="KmEmDia - Controle de manutenção preventiva automotiva por quilometragem e tempo.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KmEmDia">
+  <title>KmEmDia — Manutenção Preventiva</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/favicon.ico">
+  <link rel="apple-touch-icon" href="./icons/carro_180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Toast de feedback -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Conteúdo Principal (SPA Views) -->
+    <main class="app-main" id="app-main">
+
+      <!-- ============================================================ -->
+      <!-- VIEW 1: HOME (INÍCIO)                                        -->
+      <!-- ============================================================ -->
+      <section id="view-home" class="view view--active" aria-labelledby="home-title">
+        <header class="top-bar">
+          <h1 id="home-title" class="brand-title">KmEmDia</h1>
+          <button type="button" id="btn-trocar-veiculo" class="btn-text">
+            Trocar veículo
+          </button>
+        </header>
+
+        <!-- Skeleton / Loading da Home -->
+        <div id="home-loading" class="loading-stack" hidden>
+          <div class="skeleton-card skeleton-card--sm"></div>
+          <div class="skeleton-card skeleton-card--lg"></div>
+          <div class="skeleton-grid">
+            <div class="skeleton-card skeleton-card--xs"></div>
+            <div class="skeleton-card skeleton-card--xs"></div>
+            <div class="skeleton-card skeleton-card--xs"></div>
+          </div>
+        </div>
+
+        <!-- Estado de erro / veículo não encontrado -->
+        <div id="home-error" class="card empty-state" hidden>
+          <div class="empty-state__icon empty-state__icon--danger" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <h2 id="home-error-title" class="empty-state__title">Não foi possível carregar o veículo</h2>
+          <p id="home-error-desc" class="empty-state__desc">Verifique sua conexão ou selecione outro apelido.</p>
+          <div class="empty-state__actions">
+            <button type="button" id="btn-retry-load" class="btn btn--primary">Tentar novamente</button>
+            <button type="button" id="btn-open-vehicle-from-error" class="btn btn--secondary">Trocar ou cadastrar veículo</button>
+          </div>
+        </div>
+
+        <!-- Conteúdo da Home -->
+        <div id="home-content" hidden>
+          <p class="section-eyebrow">SEU VEÍCULO</p>
+
+          <article class="card vehicle-card">
+            <div class="vehicle-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+                <circle cx="7" cy="17" r="2"></circle>
+                <path d="M9 17h6"></path>
+                <circle cx="17" cy="17" r="2"></circle>
+              </svg>
+            </div>
+            <h2 id="vehicle-model" class="vehicle-card__title">—</h2>
+            <span id="vehicle-apelido" class="badge-apelido">@—</span>
+            <p id="vehicle-updated" class="vehicle-card__meta">Última atualização: —</p>
+          </article>
+
+          <article class="card odometer-card">
+            <h2 class="card-title">Hodômetro</h2>
+            <div class="odometer-display">
+              <span id="odometer-value" class="odometer-display__number">0</span>
+              <span class="odometer-display__unit">km</span>
+            </div>
+
+            <form id="form-odometer" class="odometer-form" novalidate>
+              <label for="input-novo-km" class="form-label form-label--subtle">Nova quilometragem</label>
+              <div class="input-with-suffix">
+                <input
+                  type="number"
+                  id="input-novo-km"
+                  name="km_atual"
+                  class="form-input"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  placeholder="Ex.: 25.000"
+                  autocomplete="off"
+                >
+                <span class="input-suffix" aria-hidden="true">km</span>
+              </div>
+              <button type="submit" id="btn-atualizar-km" class="btn btn--primary btn--full">
+                Atualizar Km
+              </button>
+            </form>
+          </article>
+
+          <section class="summary-section" aria-labelledby="summary-heading">
+            <h2 id="summary-heading" class="section-title">Resumo das manutenções</h2>
+            <div class="summary-grid">
+              <button type="button" class="summary-card summary-card--danger" data-goto="list">
+                <span class="summary-card__bar" aria-hidden="true"></span>
+                <div class="summary-card__body">
+                  <span id="count-vencidos" class="summary-card__count">0</span>
+                  <span class="summary-card__label">Vencidos</span>
+                </div>
+              </button>
+
+              <button type="button" class="summary-card summary-card--warning" data-goto="list">
+                <span class="summary-card__bar" aria-hidden="true"></span>
+                <div class="summary-card__body">
+                  <span id="count-atencao" class="summary-card__count">0</span>
+                  <span class="summary-card__label">Atenção</span>
+                </div>
+              </button>
+
+              <button type="button" class="summary-card summary-card--success" data-goto="list">
+                <span class="summary-card__bar" aria-hidden="true"></span>
+                <div class="summary-card__body">
+                  <span id="count-em-dia" class="summary-card__count">0</span>
+                  <span class="summary-card__label">Em dia</span>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <button type="button" id="btn-ver-manutencoes" class="btn btn--primary btn--full">
+            Ver todas as manutenções
+          </button>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW 2: LISTAGEM (MANUTENÇÕES)                               -->
+      <!-- ============================================================ -->
+      <section id="view-list" class="view" aria-labelledby="list-title" hidden>
+        <header class="top-bar">
+          <h1 id="list-title" class="page-title">Manutenções</h1>
+          <button type="button" id="btn-nova-manutencao-header" class="btn btn--primary btn--compact">
+            + Nova
+          </button>
+        </header>
+
+        <div class="list-meta">
+          <p id="list-count" class="list-meta__count">0 manutenções</p>
+          <p class="list-meta__subtitle">Mais urgentes primeiro</p>
+        </div>
+
+        <div id="list-loading" class="loading-stack" hidden>
+          <div class="skeleton-card skeleton-card--md"></div>
+          <div class="skeleton-card skeleton-card--md"></div>
+          <div class="skeleton-card skeleton-card--md"></div>
+        </div>
+
+        <div id="maintenance-list" class="maintenance-list"></div>
+
+        <div id="list-empty" class="card empty-state" hidden>
+          <div class="empty-state__icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+              <line x1="9" y1="16" x2="13" y2="16"></line>
+            </svg>
+          </div>
+          <h2 class="empty-state__title">Nenhuma manutenção cadastrada</h2>
+          <p class="empty-state__desc">Cadastre trocas de óleo, filtros, pneus e revisões para acompanhar os prazos do seu veículo.</p>
+          <button type="button" id="btn-empty-add" class="btn btn--primary">
+            Cadastrar primeira manutenção
+          </button>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- VIEW 3 & 4: CADASTRO / EDIÇÃO DE MANUTENÇÃO                  -->
+      <!-- ============================================================ -->
+      <section id="view-form" class="view" aria-labelledby="form-page-title" hidden>
+        <header class="top-bar top-bar--back">
+          <button type="button" id="btn-form-back" class="btn-icon" aria-label="Voltar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <h1 id="form-page-title" class="page-title">Nova Manutenção</h1>
+        </header>
+
+        <p id="form-page-subtitle" class="page-subtitle">Defina os intervalos e mantenha tudo em dia.</p>
+
+        <form id="form-maintenance" class="vertical-form" novalidate>
+          <input type="hidden" id="field-id" name="id">
+
+          <div class="form-group">
+            <label for="field-componente" class="form-label">Componente</label>
+            <input
+              type="text"
+              id="field-componente"
+              name="componente"
+              class="form-input"
+              placeholder="Ex.: Óleo do motor e filtro"
+              maxlength="100"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="field-km-ultima" class="form-label">Km na última troca</label>
+            <input
+              type="number"
+              id="field-km-ultima"
+              name="km_na_ultima_troca"
+              class="form-input"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="Ex.: 20000"
+            >
+            <p id="km-ultima-warning" class="field-warning" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="field-data-ultima" class="form-label">Data da última troca</label>
+            <input
+              type="date"
+              id="field-data-ultima"
+              name="data_ultima_troca"
+              class="form-input"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="field-vida-km" class="form-label">Vida útil (km)</label>
+            <input
+              type="number"
+              id="field-vida-km"
+              name="vida_util_km"
+              class="form-input"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="Ex.: 10000"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="field-vida-meses" class="form-label">Vida útil (meses)</label>
+            <input
+              type="number"
+              id="field-vida-meses"
+              name="vida_util_meses"
+              class="form-input"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="Ex.: 12"
+            >
+          </div>
+
+          <div id="form-error-banner" class="alert-banner alert-banner--danger" role="alert" hidden></div>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-form-submit" class="btn btn--primary btn--full">
+              Salvar Manutenção
+            </button>
+            <button type="button" id="btn-form-cancel" class="btn btn--secondary btn--full">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- BOTTOM NAVIGATION (3 ITENS FIXOS)                            -->
+    <!-- ============================================================ -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button type="button" class="bottom-nav__item bottom-nav__item--active" data-nav="home" aria-current="page">
+        <svg class="bottom-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+        </svg>
+        <span class="bottom-nav__label">Início</span>
+      </button>
+
+      <button type="button" class="bottom-nav__item" data-nav="list">
+        <svg class="bottom-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+          <line x1="9" y1="12" x2="15" y2="12"></line>
+          <line x1="9" y1="16" x2="13" y2="16"></line>
+        </svg>
+        <span class="bottom-nav__label">Manutenções</span>
+      </button>
+
+      <button type="button" class="bottom-nav__item" data-nav="create">
+        <svg class="bottom-nav__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span class="bottom-nav__label">Novo</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 1: CONFIRMAÇÃO DE EXCLUSÃO                             -->
+  <!-- ============================================================ -->
+  <div id="modal-delete" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title" hidden>
+    <div class="modal-card modal-card--delete">
+      <div class="modal-alert-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h2 id="modal-delete-title" class="modal-title">Excluir manutenção?</h2>
+      <p id="modal-delete-desc" class="modal-desc">
+        Deseja realmente excluir este item? Esta ação não pode ser desfeita.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-confirm-delete" class="btn btn--danger btn--full">
+          Confirmar Exclusão
+        </button>
+        <button type="button" id="btn-cancel-delete" class="btn btn--neutral btn--full">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 2: TROCAR / CADASTRAR VEÍCULO                          -->
+  <!-- ============================================================ -->
+  <div id="modal-vehicle" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-vehicle-title" hidden>
+    <div class="modal-card modal-card--vehicle">
+      <div class="modal-header">
+        <h2 id="modal-vehicle-title" class="modal-title">Veículo</h2>
+        <button type="button" id="btn-close-vehicle-modal" class="btn-icon btn-icon--sm" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="segmented-tabs" role="tablist">
+        <button type="button" class="segmented-tabs__btn segmented-tabs__btn--active" role="tab" aria-selected="true" data-vehicle-tab="load">
+          Carregar existente
+        </button>
+        <button type="button" class="segmented-tabs__btn" role="tab" aria-selected="false" data-vehicle-tab="create">
+          Cadastrar novo
+        </button>
+      </div>
+
+      <!-- Aba 1: Carregar veículo por apelido -->
+      <form id="form-load-vehicle" class="vertical-form" novalidate>
+        <div class="form-group">
+          <label for="input-load-apelido" class="form-label">Apelido do veículo</label>
+          <input
+            type="text"
+            id="input-load-apelido"
+            name="apelido"
+            class="form-input"
+            placeholder="Ex.: mobi-iago"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          >
+          <p class="field-hint">Digite o apelido cadastrado para acessar o histórico do veículo.</p>
+        </div>
+
+        <div id="load-vehicle-error" class="alert-banner alert-banner--danger" role="alert" hidden></div>
+
+        <div class="modal-actions">
+          <button type="submit" id="btn-submit-load-vehicle" class="btn btn--primary btn--full">
+            Carregar Veículo
+          </button>
+        </div>
+      </form>
+
+      <!-- Aba 2: Cadastrar novo veículo -->
+      <form id="form-create-vehicle" class="vertical-form" novalidate hidden>
+        <div class="form-group">
+          <label for="input-create-apelido" class="form-label">Apelido (identificador único)</label>
+          <input
+            type="text"
+            id="input-create-apelido"
+            name="apelido"
+            class="form-input"
+            placeholder="Ex.: onix-ana"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="input-create-modelo" class="form-label">Modelo do veículo</label>
+          <input
+            type="text"
+            id="input-create-modelo"
+            name="modelo"
+            class="form-input"
+            placeholder="Ex.: Fiat Mobi Trekking 1.0"
+            required
+          >
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-create-ano" class="form-label">Ano</label>
+            <input
+              type="number"
+              id="input-create-ano"
+              name="ano"
+              class="form-input"
+              inputmode="numeric"
+              min="1950"
+              max="2099"
+              placeholder="2024"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="input-create-km" class="form-label">Km atual</label>
+            <input
+              type="number"
+              id="input-create-km"
+              name="km_atual"
+              class="form-input"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="24500"
+              required
+            >
+          </div>
+        </div>
+
+        <div id="create-vehicle-error" class="alert-banner alert-banner--danger" role="alert" hidden></div>
+
+        <div class="modal-actions">
+          <button type="submit" id="btn-submit-create-vehicle" class="btn btn--primary btn--full">
+            Cadastrar Veículo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
